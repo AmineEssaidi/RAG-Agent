@@ -1,0 +1,1 @@
+{"timestamp": "2026-03-13T21:13:14.153685", "query": "List all retrieval algorithms mentioned and briefly describe each one", "strategy": "hybrid", "embedding_time": 0.05, "retrieval_time": 0.1, "generation_time": 6.576, "total_time": 6.726, "groundedness": 0.0654, "retrieval_count": 5}

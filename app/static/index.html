@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Advanced RAG Agent • LangChain + Groq</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/tabs.css" />
+  </head>
+  <body>
+    <!-- Animated Background -->
+    <div class="background-gradient"></div>
+    <div class="animated-bg">
+      <div class="floating-orb orb-1"></div>
+      <div class="floating-orb orb-2"></div>
+      <div class="floating-orb orb-3"></div>
+    </div>
+
+    <div class="container">
+      <header>
+        <h1>Advanced RAG Agent</h1>
+        <p>LangChain-based Retrieval-Augmented Generation with Groq API</p>
+      </header>
+
+      <!-- TABS NAVIGATION -->
+      <div class="tabs-container">
+        <div class="tabs-nav">
+          <button class="tab-btn active" data-tab="rag-tab">🤖 RAG Query</button>
+          <button class="tab-btn" data-tab="kb-tab">📚 Knowledge Base</button>
+          <button class="tab-btn" data-tab="history-tab">📜 History</button>
+          <button class="tab-btn" data-tab="compare-tab">⚡ Compare</button>
+          <button class="tab-btn" data-tab="performance-tab">📊 Performance</button>
+          <button class="tab-btn" data-tab="settings-tab">⚙️ Settings</button>
+        </div>
+
+        <!-- TAB 1: RAG QUERY -->
+        <div class="tab-content active" id="rag-tab">
+          <!-- INDEX KNOWLEDGE SECTION -->
+          <section class="card">
+            <h2>📚 Index Knowledge Base</h2>
+            <p class="section-subtitle">Add documents to build your knowledge base</p>
+
+            <!-- Batch Upload -->
+            <div class="form-group">
+              <label for="batchFileInput" class="form-label">Batch Upload Documents</label>
+              <div class="row align-center">
+                <input 
+                  id="batchFileInput"
+                  type="file"
+                  multiple
+                  accept=".pdf,.txt,.md"
+                  class="file-input"
+                />
+                <button id="batchIndexBtn" class="btn btn-primary">📤 Upload All</button>
+                <span id="batchProgress" class="batch-progress hidden"></span>
+              </div>
+            </div>
+
+            <!-- File Upload -->
+            <div class="form-group">
+              <label for="fileInput" class="form-label">Single Document</label>
+              <div class="row align-center">
+                <input 
+                  id="fileInput" 
+                  type="file" 
+                  accept=".pdf,.txt,.md"
+                  class="file-input"
+                />
+                <button id="indexBtn" class="btn btn-primary">📤 Index</button>
+              </div>
+            </div>
+
+            <!-- URL Input -->
+            <div class="form-group">
+              <label for="urlInput" class="form-label">Index from URL</label>
+              <div class="row align-center">
+                <input 
+                  id="urlInput" 
+                  type="url" 
+                  placeholder="https://example.com/article" 
+                />
+                <button id="indexUrlBtn" class="btn btn-primary">🔗 Index</button>
+              </div>
+            </div>
+
+            <!-- Raw Text Input -->
+            <div class="form-group">
+              <label for="textInput" class="form-label">Or Paste Raw Text</label>
+              <textarea 
+                id="textInput" 
+                placeholder="Paste your knowledge text here (minimum 50 characters)..."
+                class="textarea-large"
+              ></textarea>
+              <div class="row align-center">
+                <input 
+                  id="textSource" 
+                  type="text" 
+                  placeholder="e.g., company_handbook, tutorial_guide" 
+                  value="manual_input"
+                  class="text-source-input"
+                />
+                <button id="indexTextBtn" class="btn btn-primary">✍️ Index Text</button>
+              </div>
+            </div>
+
+            <!-- Status Message -->
+            <div id="indexStatus" class="status-message"></div>
+          </section>
+
+          <!-- QUERY SECTION -->
+          <section class="card">
+            <h2>🤖 Query Your Knowledge</h2>
+            <p class="section-subtitle">Ask questions and get AI-powered answers</p>
+
+            <!-- RAG Settings -->
+            <div class="settings-grid">
+              <div class="setting-group">
+                <label for="strategy" class="form-label">RAG Strategy</label>
+                <select id="strategy" class="select-input">
+                  <option value="hybrid" selected>🔄 Hybrid RAG (Recommended)</option>
+                  <option value="two_step">⚡ Two-Step RAG (Fast)</option>
+                  <option value="agentic">🧠 Agentic RAG (Smart)</option>
+                </select>
+                <details class="strategy-details">
+                  <summary class="strategy-hint">ℹ️ What's the difference?</summary>
+                  <div class="strategy-explanation">
+                    <p><strong>Two-Step RAG:</strong> Retrieve → Generate. Fast, deterministic.</p>
+                    <p><strong>Agentic RAG:</strong> LLM decides if retrieval needed. Adaptive.</p>
+                    <p><strong>Hybrid RAG:</strong> Retrieve → Validate → Refine. Most accurate.</p>
+                  </div>
+                </details>
+              </div>
+
+              <div class="setting-group">
+                <label for="topK" class="form-label">Context Sources</label>
+                <input 
+                  id="topK" 
+                  type="number" 
+                  min="1" 
+                  max="20" 
+                  value="5"
+                  class="number-input"
+                />
+                <p class="input-hint">Number of documents to retrieve (1-20)</p>
+              </div>
+
+              <div class="setting-group">
+                <label for="sourceFilter" class="form-label">Filter by Source</label>
+                <input 
+                  id="sourceFilter" 
+                  type="text" 
+                  placeholder="e.g., company_handbook" 
+                  class="filter-input"
+                />
+                <p class="input-hint">Leave empty to search all</p>
+              </div>
+            </div>
+
+            <!-- Query Input -->
+            <div class="form-group">
+              <label for="query" class="form-label">Your Question</label>
+              <textarea 
+                id="query" 
+                placeholder="Ask anything about your indexed documents..."
+                class="textarea-large query-textarea"
+              ></textarea>
+              <button id="askBtn" class="btn btn-primary btn-large">🔍 Generate Answer</button>
+            </div>
+
+            <!-- Results Section -->
+            <div id="answerBlock" class="answer-section hidden">
+              <div class="results-container">
+                <!-- Answer -->
+                <div class="answer-box">
+                  <h3 class="result-heading">💡 Generated Answer</h3>
+                  <p id="answer" class="answer-text"></p>
+                  
+                  <!-- Grounding Validation -->
+                  <div id="groundingIndicator" class="grounding-indicator hidden">
+                    <div class="grounding-status">
+                      <span id="groundingLabel" class="grounding-label"></span>
+                      <span id="groundingScore" class="grounding-score"></span>
+                    </div>
+                    <p id="groundingExplanation" class="grounding-explanation"></p>
+                  </div>
+
+                  <!-- Metrics -->
+                  <div class="metrics-display">
+                    <div class="metric-item">
+                      <span class="metric-icon">📊</span>
+                      <span class="metric-label">Retrieval:</span>
+                      <span id="retrievalCount" class="metric-value">0</span>
+                      <span class="metric-unit">chunks</span>
+                    </div>
+                    <div class="metric-item">
+                      <span class="metric-icon">🎯</span>
+                      <span class="metric-label">Grounding:</span>
+                      <span id="groundednessValue" class="metric-value">0%</span>
+                    </div>
+                    <div class="metric-item">
+                      <span class="metric-icon">⚠️</span>
+                      <span class="metric-label">Risk:</span>
+                      <span id="hallucinationRisk" class="metric-value">Low</span>
+                    </div>
+                  </div>
+
+                  <!-- Export Buttons -->
+                  <div class="export-buttons">
+                    <button id="copyAnswerBtn" class="btn btn-small">📋 Copy</button>
+                    <button id="exportMarkdownBtn" class="btn btn-small">📄 Markdown</button>
+                    <button id="exportJsonBtn" class="btn btn-small">📋 JSON</button>
+                  </div>
+                </div>
+
+                <!-- Sources -->
+                <div class="sources-box">
+                  <h3 class="result-heading">📚 Retrieved Sources</h3>
+                  <div class="sources-header">
+                    <p class="sources-description">Chunks from <strong>Similarity Retrieval</strong> phase:</p>
+                  </div>
+                  <ul id="sources" class="sources-list"></ul>
+                  <div id="noSources" class="no-sources-notice hidden">
+                    <p class="context-insufficient">
+                      ⚠️ No relevant documents found. Index more content or rephrase your query.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Workflow Explanation -->
+              <div class="workflow-info">
+                <h4>📋 Processing Workflow</h4>
+                <ol class="workflow-steps">
+                  <li><strong>User Query Processing:</strong> Query normalized</li>
+                  <li><strong>Query Embedding:</strong> Converted to dense vector</li>
+                  <li><strong>Similarity Retrieval:</strong> Top-k semantic search</li>
+                  <li><strong>Prompt Construction:</strong> Chunks combined with instructions</li>
+                  <li><strong>LLM Generation:</strong> Groq generated response</li>
+                </ol>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: KNOWLEDGE BASE MANAGER -->
+        <div class="tab-content" id="kb-tab">
+          <section class="card">
+            <h2>📚 Knowledge Base Manager</h2>
+            <p class="section-subtitle">View and manage indexed documents</p>
+
+            <!-- Stats -->
+            <div class="stats-grid" id="kbStatsGrid">
+              <div class="stat-card">
+                <div class="stat-value" id="totalChunks">0</div>
+                <div class="stat-label">Total Chunks</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="totalSources">0</div>
+                <div class="stat-label">Sources</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="dbSize">0 MB</div>
+                <div class="stat-label">Storage Size</div>
+              </div>
+            </div>
+
+            <!-- Search -->
+            <div class="form-group">
+              <label for="kbSearchInput" class="form-label">Search Documents</label>
+              <div class="row align-center">
+                <input 
+                  id="kbSearchInput"
+                  type="text"
+                  placeholder="Search within indexed documents..."
+                  class="search-input"
+                />
+                <button id="kbSearchBtn" class="btn btn-primary">🔍 Search</button>
+              </div>
+            </div>
+
+            <!-- Sources List -->
+            <h3 class="section-title">Indexed Sources</h3>
+            <div id="sourcesList" class="sources-management">
+              <p class="loading">Loading sources...</p>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="danger-zone">
+              <h3>⚠️ Danger Zone</h3>
+              <button id="clearKbBtn" class="btn btn-danger">🗑️ Clear All Knowledge Base</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: QUERY HISTORY -->
+        <div class="tab-content" id="history-tab">
+          <section class="card">
+            <h2>📜 Query History</h2>
+            <p class="section-subtitle">Your past queries and answers</p>
+
+            <!-- History Controls -->
+            <div class="history-controls">
+              <button id="exportHistoryJsonBtn" class="btn btn-primary">📥 Export JSON</button>
+              <button id="exportHistoryMarkdownBtn" class="btn btn-primary">📥 Export Markdown</button>
+              <button id="clearHistoryBtn" class="btn btn-danger">🗑️ Clear History</button>
+            </div>
+
+            <!-- History List -->
+            <div id="historyList" class="history-list">
+              <p class="loading">Loading history...</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 4: COMPARE STRATEGIES -->
+        <div class="tab-content" id="compare-tab">
+          <section class="card">
+            <h2>⚡ Compare RAG Strategies</h2>
+            <p class="section-subtitle">Run the same query across all strategies and compare results</p>
+
+            <!-- Comparison Query -->
+            <div class="form-group">
+              <label for="compareQuery" class="form-label">Compare Query</label>
+              <textarea 
+                id="compareQuery"
+                placeholder="Enter a query to compare across all three strategies..."
+                class="textarea-large"
+              ></textarea>
+              <button id="compareBtn" class="btn btn-primary btn-large">⚡ Compare All Strategies</button>
+            </div>
+
+            <!-- Comparison Results -->
+            <div id="comparisonResults" class="comparison-results hidden">
+              <div class="comparison-grid">
+                <div id="twoStepResult" class="comparison-card">
+                  <h3>⚡ Two-Step RAG</h3>
+                  <div class="comparison-content">
+                    <p id="twoStepAnswer" class="comparison-answer"></p>
+                    <div class="comparison-metrics">
+                      <p><strong>Grounding:</strong> <span id="twoStepGrounding">0%</span></p>
+                      <p><strong>Retrieved:</strong> <span id="twoStepCount">0</span> chunks</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="agenticResult" class="comparison-card">
+                  <h3>🧠 Agentic RAG</h3>
+                  <div class="comparison-content">
+                    <p id="agenticAnswer" class="comparison-answer"></p>
+                    <div class="comparison-metrics">
+                      <p><strong>Grounding:</strong> <span id="agenticGrounding">0%</span></p>
+                      <p><strong>Retrieved:</strong> <span id="agenticCount">0</span> chunks</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="hybridResult" class="comparison-card">
+                  <h3>🔄 Hybrid RAG</h3>
+                  <div class="comparison-content">
+                    <p id="hybridAnswer" class="comparison-answer"></p>
+                    <div class="comparison-metrics">
+                      <p><strong>Grounding:</strong> <span id="hybridGrounding">0%</span></p>
+                      <p><strong>Retrieved:</strong> <span id="hybridCount">0</span> chunks</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="comparison-summary">
+                <p><strong>Best Strategy:</strong> <span id="bestStrategy">-</span></p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 5: PERFORMANCE DASHBOARD -->
+        <div class="tab-content" id="performance-tab">
+          <section class="card">
+            <h2>📊 Performance Dashboard</h2>
+            <p class="section-subtitle">System performance metrics and analytics</p>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid" id="perfStatsGrid">
+              <div class="stat-card">
+                <div class="stat-value" id="totalQueries">0</div>
+                <div class="stat-label">Total Queries</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="avgTime">0ms</div>
+                <div class="stat-label">Avg Response Time</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="qualityScore">0%</div>
+                <div class="stat-label">High Quality %</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="avgGrounding">0%</div>
+                <div class="stat-label">Avg Grounding</div>
+              </div>
+            </div>
+
+            <!-- Latency Breakdown -->
+            <div class="latency-breakdown">
+              <h3>Latency Breakdown (Last 50 Queries)</h3>
+              <div id="latencyChart" class="chart-placeholder">
+                <p>Chart will appear here...</p>
+              </div>
+            </div>
+
+            <!-- Strategy Comparison -->
+            <div class="strategy-comparison">
+              <h3>Performance by Strategy</h3>
+              <div id="strategyStats" class="strategy-stats-list">
+                <p>Loading...</p>
+              </div>
+            </div>
+
+            <!-- Clear Button -->
+            <button id="clearMetricsBtn" class="btn btn-danger">🗑️ Clear Metrics</button>
+          </section>
+        </div>
+
+        <!-- TAB 6: SETTINGS -->
+        <div class="tab-content" id="settings-tab">
+          <section class="card">
+            <h2>⚙️ Advanced Settings</h2>
+            <p class="section-subtitle">Configure RAG system parameters</p>
+
+            <!-- Configuration Display -->
+            <div id="configDisplay" class="config-display">
+              <p>Loading configuration...</p>
+            </div>
+
+            <div class="settings-note">
+              <p>💡 Note: Configuration changes require server restart to take effect.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Footer -->
+    <footer class="info-footer">
+      <p>💾 Vector DB: <code>./data/vector_store</code> | 📊 Logs: <code>./data/interaction_logs.jsonl</code> | 📜 History: <code>./data/query_history.jsonl</code></p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+    <script src="/static/tabs.js"></script>
+  </body>
+</html>
